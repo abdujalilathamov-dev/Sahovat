@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Sahovat — Diet Kafe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  /* ============ TOKEN TIZIMI ============
+     Rang: --bg #F7F5EE (iliq krem) | --surface #FFFFFF
+           --sage #6B8F71 (asosiy - sog'lom/tabiiy) | --sage-deep #4C6B52
+           --terracotta #D97D54 (narx/urg'u) | --ink #23291F | --muted #8A8F84
+     Shrift: DM Serif Display (taom nomlari) / Inter (interfeys)
+     Imzo: barg shaklidagi logotip, yumshoq organik burchaklar
+  ========================================= */
+  :root{
+    --bg:#F7F5EE; --surface:#FFFFFF; --ink:#23291F; --muted:#8A8F84;
+    --sage:#6B8F71; --sage-deep:#4C6B52; --sage-soft:#E7EEE3;
+    --terracotta:#D97D54; --terracotta-soft:#FBE7DB; --line:#E7E2D4;
+  }
+  *{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent;}
+  body{
+    background:var(--bg); color:var(--ink); font-family:'Inter',sans-serif;
+    max-width:480px; margin:0 auto; min-height:100vh; padding-bottom:96px;
+  }
+  h1,h2,h3{font-family:'DM Serif Display', serif; font-weight:400;}
+  button{font-family:inherit; cursor:pointer; border:none; background:none;}
+  img{display:block;}
+
+  /* ---------- HEADER ---------- */
+  header{padding:20px 18px 14px; position:sticky; top:0; background:var(--bg); z-index:20;}
+  .top-row{display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;}
+  .logo{display:flex; align-items:center; gap:9px;}
+  .leaf{
+    width:30px; height:30px; border-radius:0 60% 0 60%; background:var(--sage);
+    display:flex; align-items:center; justify-content:center; flex-shrink:0;
+  }
+  .logo-text{font-family:'DM Serif Display', serif; font-size:20px;}
+  .lang-switch{display:flex; background:var(--surface); border-radius:999px; padding:3px; border:1px solid var(--line);}
+  .lang-switch button{
+    padding:6px 11px; font-size:12px; font-weight:600; color:var(--muted); border-radius:999px; transition:all .2s;
+  }
+  .lang-switch button.active{background:var(--sage); color:#fff;}
+  .tagline{font-size:13.5px; color:var(--muted);}
+
+  /* ---------- CATEGORY TABS ---------- */
+  .tabs{
+    display:flex; gap:8px; overflow-x:auto; padding:14px 18px 4px; scrollbar-width:none;
+  }
+  .tabs::-webkit-scrollbar{display:none;}
+  .tab{
+    flex-shrink:0; padding:9px 16px; border-radius:999px; background:var(--surface);
+    border:1px solid var(--line); font-size:13.5px; font-weight:500; color:var(--muted); white-space:nowrap;
+    transition:all .2s;
+  }
+  .tab.active{background:var(--ink); color:#fff; border-color:var(--ink);}
+
+  /* ---------- MENU LIST ---------- */
+  main{padding:16px 18px 0;}
+  .category-title{font-size:22px; margin:22px 0 12px;}
+  .category-title:first-child{margin-top:6px;}
+  .item-card{
+    display:flex; gap:13px; background:var(--surface); border-radius:16px; padding:14px;
+    margin-bottom:12px; border:1px solid var(--line);
+  }
+  .item-thumb{
+    width:64px; height:64px; border-radius:12px; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center; font-size:26px;
+  }
+  .item-body{flex:1; min-width:0;}
+  .item-name{font-family:'DM Serif Display', serif; font-size:17px; margin-bottom:3px;}
+  .item-desc{font-size:12.5px; color:var(--muted); line-height:1.45; margin-bottom:8px;}
+  .item-row{display:flex; justify-content:space-between; align-items:center;}
+  .item-price{font-weight:700; font-size:14.5px; color:var(--terracotta);}
+  .qty-ctrl{display:flex; align-items:center; gap:10px;}
+  .qty-btn{
+    width:26px; height:26px; border-radius:50%; background:var(--sage-soft); color:var(--sage-deep);
+    font-weight:700; font-size:15px; display:flex; align-items:center; justify-content:center;
+  }
+  .qty-btn.add{background:var(--sage); color:#fff;}
+  .qty-val{font-weight:600; font-size:14px; min-width:14px; text-align:center;}
+
+  /* ---------- CART BAR ---------- */
+  .cart-bar{
+    position:fixed; left:50%; transform:translateX(-50%) translateY(120%); bottom:16px;
+    width:calc(100% - 36px); max-width:444px; background:var(--ink); color:#fff;
+    border-radius:16px; padding:14px 18px; display:flex; justify-content:space-between; align-items:center;
+    box-shadow:0 14px 30px -10px rgba(35,41,31,0.4); transition:transform .3s ease; z-index:30;
+  }
+  .cart-bar.show{transform:translateX(-50%) translateY(0);}
+  .cart-info{font-size:13.5px;}
+  .cart-info b{font-family:'DM Serif Display', serif; font-size:16px; display:block;}
+  .cart-cta{background:var(--sage); color:#fff; padding:10px 20px; border-radius:11px; font-weight:600; font-size:14px;}
+
+  /* ---------- CART OVERLAY ---------- */
+  .overlay{
+    position:fixed; inset:0; background:rgba(35,41,31,0.5); z-index:40; opacity:0; pointer-events:none;
+    transition:opacity .25s ease; display:flex; align-items:flex-end;
+  }
+  .overlay.show{opacity:1; pointer-events:auto;}
+  .sheet{
+    background:var(--bg); width:100%; max-width:480px; margin:0 auto; border-radius:22px 22px 0 0;
+    padding:22px 18px 26px; max-height:82vh; overflow-y:auto; transform:translateY(30px); transition:transform .3s ease;
+  }
+  .overlay.show .sheet{transform:translateY(0);}
+  .sheet-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;}
+  .sheet-head h2{font-size:22px;}
+  .close-btn{width:32px; height:32px; border-radius:50%; background:var(--surface); border:1px solid var(--line); font-size:16px; color:var(--muted);}
+  .cart-line{display:flex; justify-content:space-between; align-items:center; padding:12px 0; border-bottom:1px solid var(--line);}
+  .cart-line-name{font-size:14.5px; font-weight:500;}
+  .cart-line-sub{font-size:12px; color:var(--muted); margin-top:2px;}
+  .cart-total-row{display:flex; justify-content:space-between; padding:18px 0 6px; font-size:16px; font-weight:700;}
+  .empty-cart{text-align:center; color:var(--muted); font-size:14px; padding:40px 0;}
+  .place-order-btn{
+    width:100%; background:var(--sage); color:#fff; padding:15px; border-radius:13px;
+    font-weight:600; font-size:15px; margin-top:14px;
+  }
+  .place-order-btn:disabled{background:var(--line); color:var(--muted);}
+
+  .toast{
+    position:fixed; top:20px; left:50%; transform:translateX(-50%) translateY(-140%);
+    background:var(--sage-deep); color:#fff; padding:12px 20px; border-radius:12px; font-size:13.5px;
+    z-index:60; transition:transform .3s ease; max-width:90%; text-align:center;
+  }
+  .toast.show{transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="top-row">
+    <div class="logo">
+      <div class="leaf">🌿</div>
+      <span class="logo-text" id="brandName">Sahovat</span>
+    </div>
+    <div class="lang-switch" id="langSwitch">
+      <button data-lang="uz" class="active">UZ</button>
+      <button data-lang="ru">RU</button>
+      <button data-lang="en">EN</button>
+    </div>
+  </div>
+  <p class="tagline" id="tagline">Sog'lom va mazali — har bir taomda</p>
+</header>
+
+<div class="tabs" id="tabs"></div>
+
+<main id="menuList"></main>
+
+<div class="cart-bar" id="cartBar">
+  <div class="cart-info">
+    <b id="cartCount">0 taom</b>
+    <span id="cartSumLabel">0 so'm</span>
+  </div>
+  <button class="cart-cta" id="openCartBtn">🛒</button>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2 id="cartTitle">Savat</h2>
+      <button class="close-btn" id="closeCartBtn">✕</button>
+    </div>
+    <div id="cartLines"></div>
+    <div class="cart-total-row" id="cartTotalRow" style="display:none;">
+      <span id="totalLabel">Jami</span>
+      <span id="cartTotalVal">0 so'm</span>
+    </div>
+    <button class="place-order-btn" id="placeOrderBtn">Buyurtma berish</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ==================================================
+   MA'LUMOTLAR: MENYU (uch tilli)
+================================================== */
+const I18N = {
+  uz: { tagline:"Sog'lom va mazali — har bir taomda", cart:"Savat", total:"Jami", placeOrder:"Buyurtma berish",
+        emptyCart:"Savat hali bo'sh", orderSent:"Buyurtma yuborildi! Rahmat 🌿",
+        notInTelegram:"Bu ilova Telegram ichida to'liq ishlaydi. Test uchun buyurtma konsolga chiqariladi." },
+  ru: { tagline:"Полезно и вкусно — в каждом блюде", cart:"Корзина", total:"Итого", placeOrder:"Оформить заказ",
+        emptyCart:"Корзина пока пуста", orderSent:"Заказ отправлен! Спасибо 🌿",
+        notInTelegram:"Это приложение полностью работает внутри Telegram. Для теста заказ выводится в консоль." },
+  en: { tagline:"Healthy and delicious — in every dish", cart:"Cart", total:"Total", placeOrder:"Place order",
+        emptyCart:"Your cart is empty", orderSent:"Order sent! Thank you 🌿",
+        notInTelegram:"This app runs fully inside Telegram. For testing, the order is logged to console." },
+};
+
+const CATEGORIES = [
+  { id:"salads", icon:"🥗", name:{uz:"Salatlar", ru:"Салаты", en:"Salads"} },
+  { id:"soups",  icon:"🍲", name:{uz:"Sho'rvalar", ru:"Супы", en:"Soups"} },
+  { id:"mains",  icon:"🍽️", name:{uz:"Asosiy taomlar", ru:"Основные блюда", en:"Main dishes"} },
+  { id:"drinks", icon:"🥤", name:{uz:"Ichimliklar", ru:"Напитки", en:"Drinks"} },
+  { id:"desserts", icon:"🍮", name:{uz:"Desertlar", ru:"Десерты", en:"Desserts"} },
+];
+
+const ITEMS = [
+  { id:"s1", cat:"salads", icon:"🥗", price:28000,
+    name:{uz:"Yashil salat", ru:"Зелёный салат", en:"Green Salad"},
+    desc:{uz:"Yangi ko'katlar, avokado, zaytun moyi", ru:"Свежая зелень, авокадо, оливковое масло", en:"Fresh greens, avocado, olive oil"} },
+  { id:"s2", cat:"salads", icon:"🥗", price:34000,
+    name:{uz:"Tovuqli Sezar", ru:"Куриный Цезарь", en:"Chicken Caesar"},
+    desc:{uz:"Grill tovuq, parmezan, salat barglari", ru:"Курица гриль, пармезан, листья салата", en:"Grilled chicken, parmesan, lettuce"} },
+  { id:"s3", cat:"salads", icon:"🥗", price:30000,
+    name:{uz:"Yunon salati", ru:"Греческий салат", en:"Greek Salad"},
+    desc:{uz:"Pomidor, bodring, feta pishlog'i, zaytun", ru:"Помидоры, огурцы, сыр фета, оливки", en:"Tomato, cucumber, feta cheese, olives"} },
+  { id:"s4", cat:"salads", icon:"🥗", price:32000,
+    name:{uz:"Kinoa salati", ru:"Салат с киноа", en:"Quinoa Salad"},
+    desc:{uz:"Kinoa, sabzavotlar, limon sousi", ru:"Киноа, овощи, лимонная заправка", en:"Quinoa, vegetables, lemon dressing"} },
+
+  { id:"sp1", cat:"soups", icon:"🍲", price:22000,
+    name:{uz:"Sabzavotli sho'rva", ru:"Овощной суп", en:"Vegetable Soup"},
+    desc:{uz:"Mavsumiy sabzavotlar, yengil bulyon", ru:"Сезонные овощи, лёгкий бульон", en:"Seasonal vegetables, light broth"} },
+  { id:"sp2", cat:"soups", icon:"🍲", price:24000,
+    name:{uz:"Yasmiq sho'rva", ru:"Чечевичный суп", en:"Lentil Soup"},
+    desc:{uz:"Qizil yasmiq, ziravorlar, limon", ru:"Красная чечевица, специи, лимон", en:"Red lentils, spices, lemon"} },
+  { id:"sp3", cat:"soups", icon:"🍲", price:20000,
+    name:{uz:"Tovuq bulyoni", ru:"Куриный бульон", en:"Chicken Broth"},
+    desc:{uz:"Yengil va to'yimli, sabzavotlar bilan", ru:"Лёгкий и питательный, с овощами", en:"Light and nourishing, with vegetables"} },
+
+  { id:"m1", cat:"mains", icon:"🍗", price:42000,
+    name:{uz:"Grill tovuq ko'krak", ru:"Куриная грудка гриль", en:"Grilled Chicken Breast"},
+    desc:{uz:"Bug'da pishirilgan sabzavotlar bilan", ru:"С овощами на пару", en:"Served with steamed vegetables"} },
+  { id:"m2", cat:"mains", icon:"🐟", price:52000,
+    name:{uz:"Bug'da pishirilgan baliq", ru:"Рыба на пару", en:"Steamed Fish"},
+    desc:{uz:"Limon va o't-o'lanlar bilan", ru:"С лимоном и травами", en:"With lemon and herbs"} },
+  { id:"m3", cat:"mains", icon:"🍆", price:35000,
+    name:{uz:"Sabzavotli ratatuy", ru:"Овощное рагу", en:"Vegetable Ratatouille"},
+    desc:{uz:"An'anaviy retsept, faqat sabzavotlar", ru:"По традиционному рецепту, только овощи", en:"Traditional recipe, all vegetables"} },
+  { id:"m4", cat:"mains", icon:"🐠", price:58000,
+    name:{uz:"Losos va kinoa", ru:"Лосось с киноа", en:"Salmon with Quinoa"},
+    desc:{uz:"Omega-3 ga boy, sog'lom tanlov", ru:"Богат Омега-3, полезный выбор", en:"Rich in Omega-3, a healthy choice"} },
+
+  { id:"d1", cat:"drinks", icon:"💧", price:14000,
+    name:{uz:"Detoks suvi", ru:"Детокс-вода", en:"Detox Water"},
+    desc:{uz:"Limon, nane, bodring", ru:"Лимон, мята, огурец", en:"Lemon, mint, cucumber"} },
+  { id:"d2", cat:"drinks", icon:"🥬", price:19000,
+    name:{uz:"Yashil smuzi", ru:"Зелёный смузи", en:"Green Smoothie"},
+    desc:{uz:"Ismaloq, olma, banan", ru:"Шпинат, яблоко, банан", en:"Spinach, apple, banana"} },
+  { id:"d3", cat:"drinks", icon:"🍵", price:12000,
+    name:{uz:"Yashil choy", ru:"Зелёный чай", en:"Green Tea"},
+    desc:{uz:"Tabiiy, shakarsiz", ru:"Натуральный, без сахара", en:"Natural, sugar-free"} },
+
+  { id:"e1", cat:"desserts", icon:"🍮", price:22000,
+    name:{uz:"Chia pudingi", ru:"Чиа пудинг", en:"Chia Pudding"},
+    desc:{uz:"Kokos suti va mevalar bilan", ru:"С кокосовым молоком и фруктами", en:"With coconut milk and fruit"} },
+  { id:"e2", cat:"desserts", icon:"🍰", price:26000,
+    name:{uz:"Protein cheesecake", ru:"Протеиновый чизкейк", en:"Protein Cheesecake"},
+    desc:{uz:"Shakarsiz, yengil retsept", ru:"Без сахара, лёгкий рецепт", en:"Sugar-free, light recipe"} },
+];
+
+/* ==================================================
+   HOLAT (STATE)
+================================================== */
+let lang = "uz";
+let cart = {}; // {itemId: qty}
+let activeCat = CATEGORIES[0].id;
+
+const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+if (tg) { tg.ready(); tg.expand(); }
+
+function fmt(n){ return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " "); }
+
+/* ---------- Render: tabs ---------- */
+function renderTabs(){
+  const el = document.getElementById('tabs');
+  el.innerHTML = CATEGORIES.map(c => `
+    <button class="tab ${c.id===activeCat?'active':''}" data-cat="${c.id}">${c.icon} ${c.name[lang]}</button>
+  `).join('');
+  el.querySelectorAll('.tab').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      activeCat = btn.dataset.cat;
+      renderTabs();
+      document.getElementById(`cat-${activeCat}`)?.scrollIntoView({behavior:'smooth', block:'start'});
+    });
+  });
+}
+
+/* ---------- Render: menu list ---------- */
+function renderMenu(){
+  const el = document.getElementById('menuList');
+  el.innerHTML = CATEGORIES.map(cat => `
+    <div id="cat-${cat.id}">
+      <h2 class="category-title">${cat.icon} ${cat.name[lang]}</h2>
+      ${ITEMS.filter(i=>i.cat===cat.id).map(item => `
+        <div class="item-card">
+          <div class="item-thumb" style="background:var(--sage-soft);">${item.icon}</div>
+          <div class="item-body">
+            <div class="item-name">${item.name[lang]}</div>
+            <div class="item-desc">${item.desc[lang]}</div>
+            <div class="item-row">
+              <span class="item-price">${fmt(item.price)} ${lang==='en'?'UZS':"so'm"}</span>
+              <div class="qty-ctrl">
+                ${cart[item.id] ? `
+                  <button class="qty-btn" data-action="dec" data-id="${item.id}">−</button>
+                  <span class="qty-val">${cart[item.id]}</span>
+                  <button class="qty-btn add" data-action="inc" data-id="${item.id}">+</button>
+                ` : `
+                  <button class="qty-btn add" data-action="inc" data-id="${item.id}">+</button>
+                `}
+              </div>
+            </div>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `).join('');
+
+  el.querySelectorAll('.qty-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const id = btn.dataset.id;
+      const action = btn.dataset.action;
+      if(action==='inc') cart[id] = (cart[id]||0)+1;
+      if(action==='dec') { cart[id] = (cart[id]||0)-1; if(cart[id]<=0) delete cart[id]; }
+      renderMenu();
+      renderCartBar();
+    });
+  });
+}
+
+/* ---------- Render: floating cart bar ---------- */
+function cartTotals(){
+  let count=0, sum=0;
+  Object.entries(cart).forEach(([id,qty])=>{
+    const item = ITEMS.find(i=>i.id===id);
+    if(item){ count += qty; sum += item.price*qty; }
+  });
+  return {count, sum};
+}
+
+function renderCartBar(){
+  const {count, sum} = cartTotals();
+  const bar = document.getElementById('cartBar');
+  bar.classList.toggle('show', count>0);
+  document.getElementById('cartCount').textContent = `${count} ${lang==='uz'?'taom':lang==='ru'?'блюдо':'items'}`;
+  document.getElementById('cartSumLabel').textContent = `${fmt(sum)} ${lang==='en'?'UZS':"so'm"}`;
+
+  if(tg){
+    if(count>0){
+      tg.MainButton.setText(`${I18N[lang].placeOrder} — ${fmt(sum)} ${lang==='en'?'UZS':"so'm"}`);
+      tg.MainButton.show();
+    } else {
+      tg.MainButton.hide();
+    }
+  }
+}
+
+/* ---------- Render: cart sheet ---------- */
+function renderCartSheet(){
+  const linesEl = document.getElementById('cartLines');
+  const {sum} = cartTotals();
+  const entries = Object.entries(cart);
+
+  if(entries.length===0){
+    linesEl.innerHTML = `<div class="empty-cart">${I18N[lang].emptyCart}</div>`;
+    document.getElementById('cartTotalRow').style.display='none';
+    document.getElementById('placeOrderBtn').disabled = true;
+  } else {
+    linesEl.innerHTML = entries.map(([id,qty])=>{
+      const item = ITEMS.find(i=>i.id===id);
+      return `
+        <div class="cart-line">
+          <div>
+            <div class="cart-line-name">${item.icon} ${item.name[lang]}</div>
+            <div class="cart-line-sub">${qty} × ${fmt(item.price)} ${lang==='en'?'UZS':"so'm"}</div>
+          </div>
+          <div style="font-weight:700;">${fmt(item.price*qty)}</div>
+        </div>`;
+    }).join('');
+    document.getElementById('cartTotalRow').style.display='flex';
+    document.getElementById('cartTotalVal').textContent = `${fmt(sum)} ${lang==='en'?'UZS':"so'm"}`;
+    document.getElementById('placeOrderBtn').disabled = false;
+  }
+}
+
+/* ---------- Til almashtirish ---------- */
+function applyLangTexts(){
+  document.getElementById('tagline').textContent = I18N[lang].tagline;
+  document.getElementById('cartTitle').textContent = I18N[lang].cart;
+  document.getElementById('totalLabel').textContent = I18N[lang].total;
+  document.getElementById('placeOrderBtn').textContent = I18N[lang].placeOrder;
+  document.querySelectorAll('#langSwitch button').forEach(b=>b.classList.toggle('active', b.dataset.lang===lang));
+}
+
+document.getElementById('langSwitch').addEventListener('click', (e)=>{
+  const btn = e.target.closest('button[data-lang]');
+  if(!btn) return;
+  lang = btn.dataset.lang;
+  applyLangTexts();
+  renderTabs();
+  renderMenu();
+  renderCartBar();
+  renderCartSheet();
+});
+
+/* ---------- Savat oynasi ---------- */
+const overlay = document.getElementById('overlay');
+document.getElementById('openCartBtn').addEventListener('click', ()=>{
+  renderCartSheet();
+  overlay.classList.add('show');
+});
+document.getElementById('closeCartBtn').addEventListener('click', ()=> overlay.classList.remove('show'));
+overlay.addEventListener('click', (e)=>{ if(e.target===overlay) overlay.classList.remove('show'); });
+
+/* ---------- Toast ---------- */
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=> t.classList.remove('show'), 2600);
+}
+
+/* ---------- Buyurtma yuborish ---------- */
+function submitOrder(){
+  const {count, sum} = cartTotals();
+  if(count===0) return;
+  const order = {
+    items: Object.entries(cart).map(([id,qty])=>{
+      const item = ITEMS.find(i=>i.id===id);
+      return { id, name_uz:item.name.uz, qty, price:item.price, subtotal:item.price*qty };
+    }),
+    total: sum,
+    lang: lang,
+    timestamp: new Date().toISOString(),
+  };
+
+  if(tg && tg.sendData){
+    tg.sendData(JSON.stringify(order));
+    showToast(I18N[lang].orderSent);
+    cart = {};
+    renderMenu(); renderCartBar(); renderCartSheet();
+    overlay.classList.remove('show');
+    setTimeout(()=> tg.close(), 1200);
+  } else {
+    console.log("BUYURTMA (test rejimi):", order);
+    showToast(I18N[lang].notInTelegram);
+    cart = {};
+    renderMenu(); renderCartBar(); renderCartSheet();
+    overlay.classList.remove('show');
+  }
+}
+document.getElementById('placeOrderBtn').addEventListener('click', submitOrder);
+if(tg){ tg.MainButton.onClick(submitOrder); tg.MainButton.color = '#6B8F71'; }
+
+/* ---------- Boshlang'ich render ---------- */
+renderTabs();
+renderMenu();
+renderCartBar();
+applyLangTexts();
+</script>
+
+</body>
+</html>
